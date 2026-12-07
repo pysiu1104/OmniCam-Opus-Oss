@@ -1,1 +1,60 @@
+name: Build OmniCam KSU
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pycryptodome
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37 build-tools;35.0.0 ndk;29.0.14206865 cmake;3.22.1'
+
+      - name: Create local.properties and Keystore
+        shell: pwsh
+        run: |
+          $sdkPath = $env:ANDROID_HOME -replace '\\', '\\'
+          "sdk.dir=$sdkPath" | Out-File -Encoding ascii local.properties
+          keytool -genkeypair -v -keystore port.keystore -alias grport -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=OmniCam, OU=Dev, O=OmniCam, L=Local, S=Local, C=CN"
+
+      - name: Build OmniCam Module
+        shell: pwsh
+        env:
+          OMNICAM_PYTHON: python
+          OMNICAM_KEYSTORE_PASSWORD: ${{ '123456' }}
+        run: |
+          .\build.ps1
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: OmniCam-Opus-KSU
+          path: |
+            *.zip
+            app/build/outputs/**/*.apk
+            app/build/outputs/**/*.zip
 
