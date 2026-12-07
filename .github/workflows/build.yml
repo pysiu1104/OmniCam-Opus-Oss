@@ -29,10 +29,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install numpy pycryptodome
 
-      - name: Setup Android SDK & NDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'platforms;android-37 build-tools;35.0.0 ndk;29.0.14206865 cmake;3.22.1'
+      - name: Install Android SDK, NDK & CMake
+        shell: pwsh
+        run: |
+          $sdkmanager = "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat"
+          if (-not (Test-Path $sdkmanager)) {
+            $sdkmanager = (Get-ChildItem -Path "$env:ANDROID_HOME\cmdline-tools" -Filter "sdkmanager.bat" -Recurse | Select-Object -First 1).FullName
+          }
+          echo y | & $sdkmanager "platforms;android-37" "build-tools;35.0.0" "ndk;29.0.14206865" "cmake;3.22.1"
 
       - name: Create local.properties and Keystore
         shell: pwsh
@@ -57,4 +61,3 @@ jobs:
             *.zip
             app/build/outputs/**/*.apk
             app/build/outputs/**/*.zip
-
