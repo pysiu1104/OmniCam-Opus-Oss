@@ -1,3 +1,4 @@
+yaml
 name: Build OmniCam KSU
 
 on:
@@ -29,14 +30,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install numpy pycryptodome
 
-      - name: Install Android SDK, NDK & CMake
+      - name: Accept Android SDK Licenses & Install NDK
         shell: pwsh
         run: |
-          $sdkmanager = "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat"
-          if (-not (Test-Path $sdkmanager)) {
-            $sdkmanager = (Get-ChildItem -Path "$env:ANDROID_HOME\cmdline-tools" -Filter "sdkmanager.bat" -Recurse | Select-Object -First 1).FullName
-          }
-          echo y | & $sdkmanager "platforms;android-37" "build-tools;35.0.0" "ndk;29.0.14206865" "cmake;3.22.1"
+          $sdkmanager = (Get-ChildItem -Path "$env:ANDROID_HOME\cmdline-tools" -Filter "sdkmanager.bat" -Recurse | Select-Object -First 1).FullName
+          1..10 | ForEach-Object { "y" } | & $sdkmanager --licenses
+          echo y | & $sdkmanager "ndk;29.0.14206865" "cmake;3.22.1"
 
       - name: Create local.properties and Keystore
         shell: pwsh
